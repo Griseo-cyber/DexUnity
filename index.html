@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8f9ff"><meta name="description" content="DexUnity predicts first-person video from human and robotic hand actions. See cross-embodiment transfer and explore ten action-conditioned rollouts.">
+<title>DexUnity — Towards Unified Cross-Embodiment World Models for Dexterous Manipulation</title>
+<link rel="icon" type="image/png" sizes="512x512" href="assets/dexunity-logo.png">
+<style>
+@font-face {
+  font-family: "Rubik";
+  src: url("assets/fonts/Rubik-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --ink: #151a2a;
+  --muted: #515b71;
+  --quiet: #5b6476;
+  --blue: #394fbd;
+  --light: #f5f6fd;
+  --rule: #dce0e9;
+  --sans: Inter, "Helvetica Neue", Arial, sans-serif;
+  --display: "Instrument Sans", Inter, "Helvetica Neue", Arial, sans-serif;
+  --section-font: "Rubik", "Arial Rounded MT Bold", ui-rounded, var(--sans);
+  --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+  font-family: var(--sans);
+  color: var(--ink);
+}
+* { box-sizing: border-box }
+html { scroll-behavior: smooth; scroll-padding-top: 1.6rem }
+body, h1, h2, h3, p, pre, figure { margin: 0 }
+body { background: white; font-size: 1rem; line-height: 1.55; -webkit-font-smoothing: antialiased }
+a { color: inherit; text-decoration: none }
+button { cursor: pointer; font: inherit; color: inherit }
+a, button, summary { -webkit-tap-highlight-color: transparent }
+:focus-visible { outline: 3px solid #345bd1; outline-offset: 4px }
+img { max-width: 100%; display: block; height: auto }
+.icon { width: 1.1em; height: 1.1em; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; flex: 0 0 auto }
+.sr-only, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.skip:focus { position: fixed; z-index: 20; background: white; padding: .5rem 1rem; top: .5rem; left: .5rem }
+[hidden], .with-js { display: none !important }
+.js .with-js:not([hidden]) { display: flex !important }
+.bar, .frame, .reading { width: min(calc(100% - 3rem), 66rem); margin-inline: auto }
+.bar { width: min(calc(100% - 4rem), 77rem); display: flex; justify-content: space-between; align-items: center }
+.top { border-bottom: 1px solid #e9eaf3; background: #fff }
+.top .bar { min-height: 3.8rem }
+.wordmark { display: inline-flex; align-items: center; gap: .47rem; font-family: var(--display); font-size: 1.19rem; font-weight: 720; letter-spacing: -.055em }
+.mark { width: 2.125rem; height: auto; flex: none }
+.top nav { display: flex; align-items: center; gap: clamp(1rem, 2.6vw, 2rem); font-size: .9rem; font-weight: 540; color: #3c4559 }
+.top nav a, footer a { padding-block: .4rem }
+.top nav a:hover, footer a:hover { color: var(--blue) }
+.mast { text-align: center; isolation: isolate; position: relative; padding: clamp(1.8rem, 3vw, 2.8rem) 1.3rem clamp(1.6rem,2.6vw,2.5rem); overflow: hidden }
+.mast::before { content: ""; z-index: -1; position: absolute; inset: 0; background: radial-gradient(ellipse at 25% 0%, #e5eff8c2, transparent 52%), radial-gradient(ellipse at 78% 0%, #e3f2edb3, transparent 50%), linear-gradient(#fbfdfd, white 98%) }
+.mast-inner { max-width: 70rem; margin: auto }
+.mast h1 {
+  display: grid;
+  grid-template-columns: 23fr 100fr;
+  align-items: center;
+  column-gap: 3%;
+  width: clamp(19rem, 39.4vw, 33.65rem);
+  max-width: 100%;
+  margin-inline: auto;
+}
+.mast h1 img, .mast h1 svg { display: block; width: 100%; min-width: 0; height: auto }
+.mast h1 img { transform: translateY(-5%) }
+.formal {
+  max-width: 64rem;
+  margin: clamp(.85rem, 1.5vw, 1.4rem) auto 0;
+  font: 650 clamp(1.65rem, 2.7vw, 2.55rem)/1.18 ui-rounded, var(--section-font);
+  letter-spacing: -.018em;
+  color: #233c49;
+  text-wrap: balance;
+}
+.formal .term { white-space: nowrap }
+.byline { margin: 1.35rem auto .45rem; display: flex; flex-wrap: wrap; justify-content: center; gap: .15rem 1.15rem; font-size: 1.04rem; color: #30384f; line-height: 1.45; letter-spacing: -.017em }
+.byline span { white-space: nowrap }
+sup { color: var(--blue); font-size: .69em; line-height: 0; padding-left: .08rem }
+.affils { max-width: 62rem; margin-inline: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: .09rem .95rem; font-size: .81rem; color: var(--muted) }
+.affils sup { font-size: .78em; }
+.resources { display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; margin-top: 1.25rem }
+.action { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.7rem; padding: .52rem 1.05rem; border-radius: .52rem; border: 1px solid transparent; color: #fff; box-shadow: 0 1px 2px #18212d24; font-size: .92rem; font-weight: 610 }
+.action-name { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap }
+.action-name svg { flex: none; width: 1.25rem; height: 1.25rem }
+.availability { font-size: .86em; font-weight: 500; white-space: nowrap }
+.paper-action { background: linear-gradient(135deg, #b52b36, #a1202b) }
+.code-action { background: linear-gradient(135deg, #333840, #202329) }
+.weights-action { background: linear-gradient(135deg, #986213, #815117) }
+.action:disabled { opacity: 1; cursor: default; -webkit-text-fill-color: currentColor }
+.reading { max-width: 53rem }
+.paper-figure { position: relative; overflow: hidden; background: white; border: 1px solid var(--rule); border-radius: .75rem }
+#teaser { width: min(calc(100% - clamp(1rem, 4vw, 4rem)), 84rem) }
+.figure-open { display: block; cursor: zoom-in; padding: clamp(.25rem, .65vw, .65rem) }
+.figure-open:focus-visible { outline-offset: -3px }
+.figure-open img { width: 100% }
+.figure-open .expand-icon { position: absolute; right: .55rem; bottom: .26rem; display: grid; place-items: center; width: 2.1rem; height: 1.9rem; border-radius: .4rem; color: #226b65; background: #edf5f3 }
+.figure-open:hover .expand-icon, .figure-open:focus-visible .expand-icon { background: #daece8 }
+.paper-figure figcaption { padding: .7rem 3.2rem .7rem 1.15rem; border-top: 1px solid var(--rule); font-size: .85rem; color: var(--muted) }
+html.viewing-figure { overflow: hidden }
+.figure-viewer { position: fixed; inset: 0; margin: auto; padding: 0; width: min(96vw, 100rem); height: 92vh; height: 92dvh; max-width: none; max-height: none; border: 1px solid #c2cbc9; border-radius: .8rem; background: white; color: var(--ink) }
+.figure-viewer:not([open]) { display: none }
+.figure-viewer[open] { display: flex; flex-direction: column }
+.figure-viewer::backdrop { background: rgba(18, 29, 37, .76) }
+.viewer-bar { display: flex; align-items: center; gap: .6rem; padding: .5rem .75rem; border-bottom: 1px solid var(--rule) }
+.viewer-bar h2 { flex: 1; font: 700 clamp(.95rem, 2vw, 1.15rem)/1.2 var(--section-font) }
+.viewer-bar button { min-height: 2.5rem; padding: .35rem .75rem; border: 1px solid #cbd6d5; border-radius: .45rem; background: white; white-space: nowrap; font-size: .87rem }
+.viewer-bar button:hover { background: #edf5f3 }
+.viewer-bar .viewer-close { width: 2.5rem; padding: 0; font-size: 1.4rem }
+.viewer-pane { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; background: #edf1f2; cursor: grab }
+.viewer-pane.dragging { cursor: grabbing; user-select: none }
+.viewer-pane:focus-visible { outline-offset: -3px }
+.viewer-surface { display: grid; place-items: center; width: max-content; min-width: 100%; min-height: 100% }
+.viewer-surface img { max-width: none }
+.figure-viewer.fit .viewer-pane { cursor: auto }
+.figure-viewer.fit .viewer-surface { width: 100%; height: 100%; min-height: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr) }
+.figure-viewer.fit .viewer-surface img { width: auto; height: auto; max-width: 100%; max-height: 100%; cursor: zoom-in }
+.copy { display: inline-flex; align-items: center; gap: .4rem }
+.summary { padding-block: clamp(2.2rem, 4.6vw, 4rem) }
+main h2 { font: 700 clamp(1.95rem,3.25vw,2.85rem)/1.18 var(--section-font); letter-spacing: -.025em; text-align: center }
+.summary h2 { margin-bottom: .9rem }
+.summary p { color: #40485b; font-size: 1.03rem; line-height: 1.72 }
+.summary p + p { margin-top: .75rem }
+.section-intro p { color: var(--muted); max-width: 48rem; margin: .65rem auto 0; line-height: 1.65; text-align: center; text-wrap: pretty }
+.methods, .demo-section, .results { padding-block: clamp(2.5rem, 4.7vw, 4.2rem) }
+.methods { border-block: 1px solid var(--rule); background: #f5f6fb }
+.methods > .frame { width: min(calc(100% - clamp(1rem, 4vw, 4rem)), 78rem) }
+.methods .paper-figure { margin: 1.5rem auto 0 }
+.demo-section > .frame { width: min(calc(100% - clamp(1rem, 3vw, 3rem)), 84rem) }
+.demo-section + .demo-section { border-top: 1px solid var(--rule) }
+.demo-section .video-grid { margin-top: 1.3rem }
+.robot-section { background: #f8f9fc }
+.video-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.35rem 1.15rem }
+.example { min-width: 0; }
+.example video { display: block; width: 100%; height: auto; aspect-ratio: 8/3; object-fit: contain; border-radius: .55rem; background: #172034 }
+.example figcaption { margin-top: .4rem; color: #343e55; font-size: .96rem; font-weight: 550; line-height: 1.4 }
+.transfer { background: #eff2fc }
+.transfer-head, .results-head { display: grid; justify-items: center; gap: .85rem; text-align: center }
+.transfer-head p { max-width: 45rem }
+.pair-control { min-height: 2.6rem; padding: .5rem .95rem; border: 1px solid #b7c2e2; border-radius: .5rem; color: #253d91; background: #fff; font-size: .92rem; font-weight: 600 }
+.pair-control:hover,.copy:hover { background: #e4eafb }
+.results-head { margin-bottom: 1.5rem; gap: .55rem }
+.results-intro { max-width: 47rem; color: var(--muted); text-wrap: balance }
+.result-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1rem }
+.result-card { --accent: #226b65; display: flex; flex-direction: column; justify-content: space-between; gap: 1.2rem; padding: clamp(1.1rem, 1.75vw, 1.55rem); background: linear-gradient(160deg, #f2f8f6, white 80%); border: 1px solid #d5e2de; border-radius: .85rem; box-shadow: 0 2px 5px rgba(28, 53, 62, .06), 0 10px 24px -6px rgba(28, 53, 62, .15) }
+.result-card h3 { font: 700 1.12rem/1.28 var(--section-font); letter-spacing: -.015em }
+.result-scope { margin-top: .23rem; color: var(--muted); font-size: .84rem }
+.result-delta { margin-top: 1.4rem; color: var(--accent); font: 700 clamp(2.65rem, 3.7vw, 3.45rem)/1 var(--section-font); letter-spacing: -.055em }
+.result-delta span { font-size: .52em; letter-spacing: -.02em }
+.result-metric { margin-top: .4rem; font-size: .91rem; color: #37424e }
+.result-chart { margin: 0; padding-top: 1rem; border-top: 1px solid #dce5e3 }
+.result-row { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .3rem .45rem; padding-bottom: .58rem; background: linear-gradient(#e7eceb, #e7eceb) left bottom / 100% .34rem no-repeat; font-size: .84rem }
+.result-row + .result-row { margin-top: .72rem }
+.result-row dt { color: #455166 }
+.result-row dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums }
+.result-row dd::before { content: ""; position: absolute; left: 0; bottom: 0; width: calc(100% * var(--value) / var(--scale)); height: .34rem; border-radius: .2rem; background: #8996a6 }
+.result-row + .result-row dd::before { background: var(--accent) }
+.result-row + .result-row dd { color: var(--accent) }
+.result-card.adaptation { --accent: #416f95; background: linear-gradient(160deg, #f1f6fa, white 80%); border-color: #d9e3ec }
+@media (max-width: 56rem) {
+  .result-grid { grid-template-columns: 1fr }
+}
+@media (min-width: 36rem) and (max-width: 56rem) {
+  .result-card { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 2rem }
+  .result-delta { margin-top: .8rem }
+  .result-chart { border: 0; padding: 0 }
+}
+.citation { padding-block: clamp(2.5rem,5vw,4.5rem); background: var(--light); border-block: 1px solid #e8eaf2 }
+.cite-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .5rem; margin-bottom: 1.2rem }
+.cite-head h2 { grid-column: 2; font-size: 2rem }
+.cite-head .copy { justify-self: end }
+.copy { padding: .35rem .7rem; border-radius: .4rem; border: 1px solid #c5ccdc; background: #fff; font-size: .85rem; font-weight: 550 }
+pre { overflow: auto; padding: 1.15rem; background: white; border: 1px solid #dfe3ef; border-radius: .5rem; color: #33405e; font: .86rem/1.65 var(--mono) }
+footer.bar { padding-block: 1.2rem; font-size: .88rem; color: var(--quiet) }
+@media (min-width: 1500px) { .mast { padding-top: 4rem } }
+@media (max-width: 790px) {
+  .bar { width: calc(100% - 2.5rem) }
+  .formal { font-size: clamp(1.55rem,4vw,2.15rem) }
+  .title-break { display: none }
+  .byline { gap: .15rem .85rem; font-size: .97rem }
+  .affils { max-width: 41rem }
+}
+@media (max-width: 70rem) {
+  .video-grid { grid-template-columns: 1fr; max-width: 64rem; margin-inline: auto }
+}
+@media (max-width: 600px) {
+  .resources { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .4rem; max-width: 26rem; margin: .95rem auto 0 }
+  .action { flex-direction: column; gap: .22rem; min-height: 3.15rem; padding: .45rem .2rem; font-size: .86rem; line-height: 1.15 }
+}
+@media (max-width: 550px) {
+  .bar, .frame, .reading { width: calc(100% - 2rem) }
+  .top .bar { min-height: 3.2rem }
+  .top nav { gap: .85rem; font-size: .82rem }
+  .wordmark { font-size: 1.06rem; gap: .35rem }
+  .mark { width: 1.75rem }
+  .mast { padding: 2rem 1rem 1.65rem }
+  .mast h1 { width: clamp(16.75rem, 73.6vw, 22.25rem) }
+  .formal { font-size: clamp(1.4rem, 5.5vw, 1.8rem); line-height: 1.19 }
+  .byline { margin-top: 1rem; gap: .15rem .63rem; font-size: .91rem }
+  .affils { font-size: .75rem; gap: .15rem .55rem; line-height: 1.45 }
+  .summary p { font-size: 1rem }
+  .section-intro p { font-size: .97rem }
+  .paper-figure figcaption { padding: .6rem 3.2rem .6rem .75rem; font-size: .8rem }
+  .figure-viewer { width: 100%; height: 100%; height: 100dvh; border: 0; border-radius: 0 }
+  pre { font-size: .77rem; padding: .75rem }
+}
+@media (max-width: 26.5rem) {
+  .top .bar { flex-direction: column; align-items: stretch; padding-block: .4rem .15rem }
+  .top .wordmark { align-self: flex-start }
+  .top nav { justify-content: space-between }
+}
+@media (max-width: 350px) {
+  .top .bar { width: calc(100% - 1.4rem) }
+  .top nav { gap: .48rem }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+@keyframes section-pop {
+  0%   { opacity: 0; transform: translateY(28px) scale(.91); animation-timing-function: cubic-bezier(.2,.65,.32,1) }
+  60%  { opacity: 1; transform: translateY(-5px) scale(1.022); animation-timing-function: ease-in-out }
+  82%  { opacity: 1; transform: translateY(1px) scale(.996); animation-timing-function: ease-out }
+  100% { opacity: 1; transform: none }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-pop="ready"]:not(:focus-within) { opacity: 0 }
+  [data-pop="playing"] { animation: section-pop .66s var(--pop-delay, 0s) backwards }
+}
+@media (width > 70rem) { .video-grid > :nth-child(even) { --pop-delay: 55ms } }
+@media (min-width: 56.01rem) {
+  .result-card:nth-child(2) { --pop-delay: 55ms }
+  .result-card:nth-child(3) { --pop-delay: 110ms }
+}
+</style></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar"><a class="wordmark" href="#main" aria-label="DexUnity home"><img class="mark" src="assets/dexunity-logo.png" width="512" height="512" alt="">DexUnity</a>
+<nav aria-label="Site navigation"><a href="#method">Method</a><a href="#human">Demos</a><a href="#results">Results</a><a href="#cite">Cite</a></nav></div></header>
+<main id="main">
+<section class="mast" aria-labelledby="project"><div class="mast-inner">
+<h1 id="project"><span class="sr-only">DexUnity</span>
+<img src="assets/dexunity-logo.png" width="512" height="512" alt="">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 233 57" width="233" height="57" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="dex-ink" x1="0%" y1="10%" x2="100%" y2="90%">
+      <stop offset="0" stop-color="#6292b8"/>
+      <stop offset=".34" stop-color="#4d7fac"/>
+      <stop offset=".66" stop-color="#4d7fac"/>
+      <stop offset="1" stop-color="#3e6a91"/>
+    </linearGradient>
+    <linearGradient id="unity-ink" x1="0%" y1="10%" x2="100%" y2="90%">
+      <stop offset="0" stop-color="#36817b"/>
+      <stop offset=".34" stop-color="#226b65"/>
+      <stop offset=".66" stop-color="#226b65"/>
+      <stop offset="1" stop-color="#1a5853"/>
+    </linearGradient>
+  </defs>
+  <path id="dex" fill="url(#dex-ink) #4d7fac" d="M 4.580348 40.974171 Q 3.117143 40.949266 2.366861 39.965494 Q 1.61658 38.981722 1.965258 37.587007 Q 2.587899 35.096445 4.069783 30.115321 Q 5.551668 25.134197 6.174308 22.643635 Q 6.865439 19.879111 8.135626 14.350063 Q 9.405812 8.821015 10.096943 6.056491 Q 10.439396 4.686682 12.098733 3.329326 Q 13.75807 1.97197 15.252407 1.97197 Q 16.074292 1.97197 19.000703 3.516118 Q 22.40032 5.359134 23.066545 5.583285 Q 29.772384 7.949319 33.688792 12.905537 Q 38.364823 18.808169 36.577844 25.956082 Q 35.500676 30.264755 32.412379 34.150031 Q 29.305403 38.110025 25.021636 40.500965 Q 20.214852 43.190772 12.71826 43.190772 Q 10.90015 43.190772 8.66487 42.667754 Q 5.96261 42.020207 4.580348 40.974171 Z M 24.978052 15.371193 Q 22.942017 13.851951 15.812783 10.589314 L 9.648642 35.245879 Q 10.464301 35.868519 11.644205 36.179839 Q 12.824109 36.49116 14.368257 36.49116 Q 19.747871 36.49116 22.462584 34.996822 Q 25.034089 33.577202 26.951822 31.136451 Q 28.869555 28.6957 29.529554 26.055705 Q 31.073702 19.879111 24.978052 15.371193 Z M 49.236126 41.870774 Q 43.283683 41.870774 40.207839 39.031533 Q 36.808221 35.893425 38.234068 30.190038 Q 39.809349 23.888916 44.211417 19.530432 Q 49.105372 14.698742 55.356682 14.698742 Q 59.69026 14.698742 62.205728 16.093456 Q 65.505723 17.936472 64.534404 21.821749 Q 63.849499 24.561367 60.256863 26.678345 Q 58.619319 27.649664 53.943288 29.517586 L 44.62236 33.228523 Q 45.494057 34.523616 47.025752 35.171162 Q 48.557448 35.818708 50.749143 35.818708 Q 54.086496 35.818708 56.745171 34.448899 Q 59.117431 33.228523 60.362712 33.228523 Q 62.952897 33.228523 62.32403 35.743991 Q 61.61422 38.583232 57.00668 40.376436 Q 53.146309 41.870774 49.236126 41.870774 Z M 53.849892 20.725902 Q 51.53367 20.725902 49.503862 22.27005 Q 47.474053 23.814199 45.705754 26.902496 Q 48.825183 25.68212 51.91348 24.486651 Q 55.65555 22.967408 57.971773 21.672315 Q 56.539699 20.725902 53.849892 20.725902 Z M 95.068694 20.526657 Q 93.34398 21.747032 90.604362 23.739482 L 85.909652 27.27608 L 91.183417 36.565877 Q 91.75002 37.587007 91.500964 38.583232 Q 91.177191 39.878324 89.888325 40.849643 Q 88.599459 41.820962 87.254556 41.820962 Q 85.859841 41.820962 85.062861 40.625493 Q 83.431543 38.184742 79.863813 31.833809 Q 77.342119 33.851164 72.143071 37.711535 Q 70.517979 38.832288 69.633829 39.579457 Q 68.251567 40.725115 66.881758 40.725115 Q 65.536855 40.725115 64.746101 39.753796 Q 63.955348 38.782477 64.279121 37.487385 Q 64.640252 36.042859 67.149494 34.174937 Q 69.14817 32.755317 71.140619 31.360602 Q 73.039673 29.841359 77.037025 26.703251 Q 76.12797 24.760612 75.194009 22.817974 Q 74.04835 20.526657 72.846654 19.25647 Q 71.819297 18.185529 72.155523 16.840625 Q 72.479296 15.545533 73.715238 14.536855 Q 74.951179 13.528178 76.320988 13.528178 Q 78.089287 13.528178 80.312114 17.089681 L 83.014374 22.220239 Q 85.604558 20.427034 88.169837 18.63383 Q 91.382662 16.342513 92.933037 14.723647 Q 94.38379 13.204404 96.027561 13.204404 Q 97.372464 13.204404 98.19435 14.150818 Q 99.016235 15.097232 98.692462 16.392324 Q 98.287746 18.011189 95.068694 20.526657 Z"/>
+  <path id="unity" fill="url(#unity-ink) #226b65" d="M 125.421107 36.416443 Q 122.986583 38.882099 120.010361 40.52587 Q 116.374141 42.51832 113.061693 42.51832 Q 106.71076 42.51832 104.232651 40.077569 Q 98.996244 34.922106 102.184163 22.170428 Q 102.489257 20.950052 103.217747 18.534207 Q 103.946236 16.118362 104.25133 14.897987 Q 104.49416 13.926667 105.026517 11.996482 Q 105.558875 10.066296 105.801705 9.094977 Q 106.299817 7.102527 107.464155 5.334228 Q 109.020756 2.9931 110.76415 2.9931 Q 112.133959 2.9931 112.955844 3.889702 Q 113.864899 4.836116 113.491315 6.330453 Q 113.13641 7.750074 112.379902 10.626673 Q 111.623394 13.503272 111.262262 14.947798 Q 110.963395 16.143268 110.234905 18.559113 Q 109.506416 20.974958 109.207548 22.170428 Q 108.242456 26.030799 108.310946 29.343247 Q 108.366984 33.30324 109.992075 34.872294 Q 110.83264 35.69418 114.755275 35.743991 Q 121.305454 35.843614 126.423559 24.536462 Q 129.082234 18.683641 131.728456 8.098752 Q 132.077134 6.704038 133.222793 5.408945 Q 134.773168 3.690457 136.840334 3.690457 Q 138.533917 3.690457 139.069387 4.935738 Q 139.486557 5.857246 139.206368 6.977999 Q 136.746938 16.815719 134.449395 22.319862 Q 130.931476 30.812678 125.421107 36.416443 Z M 154.909362 42.493414 Q 151.845971 42.493414 152.250687 39.479834 Q 152.543328 36.914555 152.842196 34.324371 Q 153.153516 31.584752 153.757477 29.168907 Q 153.919364 28.521361 154.398797 26.952307 Q 154.87823 25.383253 155.040117 24.735707 Q 155.083702 24.561367 155.310965 23.851557 Q 155.538229 23.141747 155.650304 22.693446 Q 156.167096 20.626279 155.096154 20.626279 Q 152.804837 20.626279 149.931351 23.303634 Q 147.057865 25.980988 144.785227 30.090415 Q 144.529945 30.912301 144.013153 32.28211 Q 143.583531 33.402863 143.315796 34.473804 Q 143.141457 35.171162 142.951551 36.578329 Q 142.761646 37.985497 142.587306 38.682854 Q 142.232401 40.102475 141.015139 41.036435 Q 139.797877 41.970396 138.30354 41.970396 Q 136.809203 41.970396 136.071374 41.036435 Q 135.333544 40.102475 135.68845 38.682854 Q 135.862789 37.985497 136.065147 36.578329 Q 136.267505 35.171162 136.441845 34.473804 Q 137.03958 32.082865 138.452973 27.824004 Q 139.866367 23.565143 140.464102 21.174203 Q 140.650894 20.427034 140.934196 18.94515 Q 141.217497 17.463266 141.398063 16.741003 Q 141.746742 15.346288 142.982683 14.437233 Q 144.218625 13.528178 145.688056 13.528178 Q 148.950693 13.528178 148.197297 17.43836 L 148.153713 17.712322 Q 152.705215 14.051196 156.739925 14.051196 Q 161.447088 14.051196 162.25652 17.986284 Q 162.791991 20.626279 161.47822 25.881365 L 161.036145 27.649664 Q 160.724825 28.795323 160.606523 29.26853 Q 160.120863 31.211168 159.890486 34.274559 Q 159.660109 37.337951 159.180676 39.255684 Q 158.831997 40.650398 157.605396 41.571906 Q 156.378794 42.493414 154.909362 42.493414 Z M 175.587254 10.788559 Q 173.993294 10.788559 173.090465 9.717618 Q 172.187636 8.646676 172.573674 7.102527 Q 172.959711 5.558379 174.39801 4.487437 Q 175.83631 3.416496 177.43027 3.416496 Q 179.024229 3.416496 179.914605 4.487437 Q 180.804981 5.558379 180.418944 7.102527 Q 180.032907 8.646676 178.60706 9.717618 Q 177.181213 10.788559 175.587254 10.788559 Z M 173.140276 29.044379 Q 172.785371 30.464 172.088014 33.602108 Q 171.390657 36.740216 171.035752 38.159836 Q 170.67462 39.604362 169.469811 40.538323 Q 168.265001 41.472284 166.770664 41.472284 Q 165.276327 41.472284 164.538498 40.538323 Q 163.800669 39.604362 164.1618 38.159836 Q 164.516705 36.740216 165.214063 33.602108 Q 165.91142 30.464 166.266325 29.044379 Q 166.820475 26.827779 167.90387 23.490426 Q 168.987264 20.153073 169.541414 17.936472 Q 169.902546 16.491946 171.107355 15.557986 Q 172.312165 14.624025 173.806502 14.624025 Q 175.300839 14.624025 176.038668 15.557986 Q 176.776497 16.491946 176.415366 17.936472 Q 175.861216 20.153073 174.777821 23.490426 Q 173.694427 26.827779 173.140276 29.044379 Z M 199.316084 20.676091 Q 198.793066 20.676091 198.092595 20.638732 Q 197.392125 20.601374 196.869107 20.601374 Q 195.847976 20.601374 194.453261 20.800619 Q 192.386095 30.862489 191.614021 33.950786 Q 191.533077 34.274559 191.336946 35.158709 Q 191.140814 36.042859 191.003833 36.590782 Q 189.57176 42.319075 185.960445 42.319075 Q 184.590636 42.319075 183.806109 41.472284 Q 182.934412 40.575681 183.270638 39.230778 Q 183.494788 38.334176 184.017806 36.540971 Q 184.540824 34.747766 184.764975 33.851164 Q 185.51837 30.837584 187.541952 20.950052 Q 186.016482 20.875336 182.974883 20.53911 Q 179.933285 20.202884 180.655548 17.313832 Q 181.004226 15.919117 182.19347 14.947798 Q 183.382713 13.976479 184.87705 13.976479 Q 185.798558 13.976479 189.036289 14.275346 Q 189.210628 13.478366 189.57176 11.63535 Q 189.870627 10.041391 190.088551 9.169694 Q 190.43723 7.774979 191.688737 6.853471 Q 192.940245 5.931963 194.384771 5.931963 Q 198.070803 5.931963 196.520428 12.133463 L 195.960051 14.175724 Q 197.560238 13.951573 198.531557 13.951573 Q 201.395703 13.951573 202.348343 14.325157 Q 204.166453 15.022515 203.581171 17.363643 Q 203.226266 18.783263 202.018344 19.729677 Q 200.810421 20.676091 199.316084 20.676091 Z M 230.771883 19.679866 Q 226.643776 25.333442 217.740017 37.437573 Q 212.927006 43.93794 210.187387 48.221707 Q 209.278332 49.765855 207.397958 52.804341 Q 205.916073 55.145469 203.624756 55.145469 Q 202.205136 55.145469 201.364571 54.223961 Q 200.524007 53.302454 200.872685 51.907739 Q 201.451741 49.591516 209.583426 38.184742 Q 208.194938 32.780222 204.870037 22.27005 Q 204.508906 21.323637 204.129095 20.352318 Q 203.743058 19.206659 203.979661 18.260245 Q 204.315887 16.915342 205.642112 15.894212 Q 206.968336 14.873081 208.363051 14.873081 Q 210.006822 14.873081 210.623236 16.093456 Q 212.983043 20.800619 215.324172 30.264755 Q 219.464731 24.362122 220.342654 23.141747 Q 223.038688 19.43081 225.435853 16.616475 Q 226.955096 14.82327 228.823018 14.82327 Q 230.217733 14.82327 231.076977 15.769683 Q 231.93622 16.716097 231.593768 18.085906 Q 231.413202 18.808169 230.771883 19.679866 Z"/>
+</svg>
+</h1>
+<p class="formal">Towards Unified <span class="term">Cross-Embodiment</span> World Models<br class="title-break"> for Dexterous Manipulation</p>
+<p class="byline"><span>Junbin Xie<sup>1,2</sup></span> <span>Kaixi Zhou<sup>3</sup></span> <span>Zhuo Li<sup>1</sup></span> <span>Mingyue Zhou<sup>1,2</sup></span> <span>Ruibing Hou<sup>1,*</sup></span> <span>Hong Chang<sup>1,2</sup></span> <span>Shiguang Shan<sup>1,2</sup></span></p>
+<div class="affils"><span><sup>1</sup> Institute of Computing Technology, Chinese Academy of Sciences</span><span><sup>2</sup> University of Chinese Academy of Sciences</span><span><sup>3</sup> University of Science and Technology Beijing</span><span><sup>*</sup> Corresponding author</span></div>
+<div class="resources">
+  <button class="action paper-action" type="button" disabled>
+    <span class="action-name"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+<!-- Source: https://github.com/simple-icons/simple-icons/blob/14.15.0/icons/arxiv.svg -->
+<path fill="currentColor" d="M3.8423 0a1.0037 1.0037 0 0 0-.922.6078c-.1536.3687-.0438.6275.2938 1.1113l6.9185 8.3597-1.0223 1.1058a1.0393 1.0393 0 0 0 .003 1.4229l1.2292 1.3135-5.4391 6.4444c-.2803.299-.4538.823-.2971 1.1986a1.0253 1.0253 0 0 0 .9585.635.9133.9133 0 0 0 .6891-.3405l5.783-6.126 7.4902 8.0051a.8527.8527 0 0 0 .6835.2597.9575.9575 0 0 0 .8777-.6138c.1577-.377-.017-.7502-.306-1.1407l-7.0518-8.3418 1.0632-1.13a.9626.9626 0 0 0 .0089-1.3165L4.6336.4639s-.3733-.4535-.768-.463zm0 .272h.0166c.2179.0052.4874.2715.5644.3639l.005.006.0052.0055 10.169 10.9905a.6915.6915 0 0 1-.0072.945l-1.0666 1.133-1.4982-1.7724-8.5994-10.39c-.3286-.472-.352-.6183-.2592-.841a.7307.7307 0 0 1 .6704-.4401Zm14.341 1.5701a.877.877 0 0 0-.6554.2418l-5.6962 6.1584 1.6944 1.8319 5.3089-6.5138c.3251-.4335.479-.6603.3247-1.0292a1.1205 1.1205 0 0 0-.9763-.689zm-7.6557 12.2823 1.3186 1.4135-5.7864 6.1295a.6494.6494 0 0 1-.4959.26.7516.7516 0 0 1-.706-.4669c-.1119-.2682.0359-.6864.2442-.9083l.0051-.0055.0047-.0055z"/></svg>Paper</span>
+  </button>
+  <button class="action code-action" type="button" disabled>
+    <span class="action-name"><svg aria-hidden="true" focusable="false" viewBox="0 0 16 16">
+<!-- Source: https://github.com/primer/octicons/blob/main/icons/mark-github-16.svg
+MIT License
+
+Copyright (c) 2026 GitHub Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE. -->
+<path fill="currentColor" d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>Code</span>
+    <span class="availability">(Coming soon)</span>
+  </button>
+  <button class="action weights-action" type="button" disabled>
+    <span class="action-name"><svg aria-hidden="true" focusable="false" viewBox="0 0 95 88">
+<!-- Source: https://huggingface.co/front/assets/huggingface_logo-noborder.svg -->
+
+	<path fill="#FFD21E" d="M47.21 76.5a34.75 34.75 0 1 0 0-69.5 34.75 34.75 0 0 0 0 69.5Z" />
+	<path
+		fill="#FF9D0B"
+		d="M81.96 41.75a34.75 34.75 0 1 0-69.5 0 34.75 34.75 0 0 0 69.5 0Zm-73.5 0a38.75 38.75 0 1 1 77.5 0 38.75 38.75 0 0 1-77.5 0Z"
+	/>
+	<path
+		fill="#3A3B45"
+		d="M58.5 32.3c1.28.44 1.78 3.06 3.07 2.38a5 5 0 1 0-6.76-2.07c.61 1.15 2.55-.72 3.7-.32ZM34.95 32.3c-1.28.44-1.79 3.06-3.07 2.38a5 5 0 1 1 6.76-2.07c-.61 1.15-2.56-.72-3.7-.32Z"
+	/>
+	<path
+		fill="#FF323D"
+		d="M46.96 56.29c9.83 0 13-8.76 13-13.26 0-2.34-1.57-1.6-4.09-.36-2.33 1.15-5.46 2.74-8.9 2.74-7.19 0-13-6.88-13-2.38s3.16 13.26 13 13.26Z"
+	/>
+	<path
+		fill="#3A3B45"
+		fill-rule="evenodd"
+		d="M39.43 54a8.7 8.7 0 0 1 5.3-4.49c.4-.12.81.57 1.24 1.28.4.68.82 1.37 1.24 1.37.45 0 .9-.68 1.33-1.35.45-.7.89-1.38 1.32-1.25a8.61 8.61 0 0 1 5 4.17c3.73-2.94 5.1-7.74 5.1-10.7 0-2.34-1.57-1.6-4.09-.36l-.14.07c-2.31 1.15-5.39 2.67-8.77 2.67s-6.45-1.52-8.77-2.67c-2.6-1.29-4.23-2.1-4.23.29 0 3.05 1.46 8.06 5.47 10.97Z"
+		clip-rule="evenodd"
+	/>
+	<path
+		fill="#FF9D0B"
+		d="M70.71 37a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM24.21 37a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM17.52 48c-1.62 0-3.06.66-4.07 1.87a5.97 5.97 0 0 0-1.33 3.76 7.1 7.1 0 0 0-1.94-.3c-1.55 0-2.95.59-3.94 1.66a5.8 5.8 0 0 0-.8 7 5.3 5.3 0 0 0-1.79 2.82c-.24.9-.48 2.8.8 4.74a5.22 5.22 0 0 0-.37 5.02c1.02 2.32 3.57 4.14 8.52 6.1 3.07 1.22 5.89 2 5.91 2.01a44.33 44.33 0 0 0 10.93 1.6c5.86 0 10.05-1.8 12.46-5.34 3.88-5.69 3.33-10.9-1.7-15.92-2.77-2.78-4.62-6.87-5-7.77-.78-2.66-2.84-5.62-6.25-5.62a5.7 5.7 0 0 0-4.6 2.46c-1-1.26-1.98-2.25-2.86-2.82A7.4 7.4 0 0 0 17.52 48Zm0 4c.51 0 1.14.22 1.82.65 2.14 1.36 6.25 8.43 7.76 11.18.5.92 1.37 1.31 2.14 1.31 1.55 0 2.75-1.53.15-3.48-3.92-2.93-2.55-7.72-.68-8.01.08-.02.17-.02.24-.02 1.7 0 2.45 2.93 2.45 2.93s2.2 5.52 5.98 9.3c3.77 3.77 3.97 6.8 1.22 10.83-1.88 2.75-5.47 3.58-9.16 3.58-3.81 0-7.73-.9-9.92-1.46-.11-.03-13.45-3.8-11.76-7 .28-.54.75-.76 1.34-.76 2.38 0 6.7 3.54 8.57 3.54.41 0 .7-.17.83-.6.79-2.85-12.06-4.05-10.98-8.17.2-.73.71-1.02 1.44-1.02 3.14 0 10.2 5.53 11.68 5.53.11 0 .2-.03.24-.1.74-1.2.33-2.04-4.9-5.2-5.21-3.16-8.88-5.06-6.8-7.33.24-.26.58-.38 1-.38 3.17 0 10.66 6.82 10.66 6.82s2.02 2.1 3.25 2.1c.28 0 .52-.1.68-.38.86-1.46-8.06-8.22-8.56-11.01-.34-1.9.24-2.85 1.31-2.85Z"
+	/>
+	<path
+		fill="#FFD21E"
+		d="M38.6 76.69c2.75-4.04 2.55-7.07-1.22-10.84-3.78-3.77-5.98-9.3-5.98-9.3s-.82-3.2-2.69-2.9c-1.87.3-3.24 5.08.68 8.01 3.91 2.93-.78 4.92-2.29 2.17-1.5-2.75-5.62-9.82-7.76-11.18-2.13-1.35-3.63-.6-3.13 2.2.5 2.79 9.43 9.55 8.56 11-.87 1.47-3.93-1.71-3.93-1.71s-9.57-8.71-11.66-6.44c-2.08 2.27 1.59 4.17 6.8 7.33 5.23 3.16 5.64 4 4.9 5.2-.75 1.2-12.28-8.53-13.36-4.4-1.08 4.11 11.77 5.3 10.98 8.15-.8 2.85-9.06-5.38-10.74-2.18-1.7 3.21 11.65 6.98 11.76 7.01 4.3 1.12 15.25 3.49 19.08-2.12Z"
+	/>
+	<path
+		fill="#FF9D0B"
+		d="M77.4 48c1.62 0 3.07.66 4.07 1.87a5.97 5.97 0 0 1 1.33 3.76 7.1 7.1 0 0 1 1.95-.3c1.55 0 2.95.59 3.94 1.66a5.8 5.8 0 0 1 .8 7 5.3 5.3 0 0 1 1.78 2.82c.24.9.48 2.8-.8 4.74a5.22 5.22 0 0 1 .37 5.02c-1.02 2.32-3.57 4.14-8.51 6.1-3.08 1.22-5.9 2-5.92 2.01a44.33 44.33 0 0 1-10.93 1.6c-5.86 0-10.05-1.8-12.46-5.34-3.88-5.69-3.33-10.9 1.7-15.92 2.78-2.78 4.63-6.87 5.01-7.77.78-2.66 2.83-5.62 6.24-5.62a5.7 5.7 0 0 1 4.6 2.46c1-1.26 1.98-2.25 2.87-2.82A7.4 7.4 0 0 1 77.4 48Zm0 4c-.51 0-1.13.22-1.82.65-2.13 1.36-6.25 8.43-7.76 11.18a2.43 2.43 0 0 1-2.14 1.31c-1.54 0-2.75-1.53-.14-3.48 3.91-2.93 2.54-7.72.67-8.01a1.54 1.54 0 0 0-.24-.02c-1.7 0-2.45 2.93-2.45 2.93s-2.2 5.52-5.97 9.3c-3.78 3.77-3.98 6.8-1.22 10.83 1.87 2.75 5.47 3.58 9.15 3.58 3.82 0 7.73-.9 9.93-1.46.1-.03 13.45-3.8 11.76-7-.29-.54-.75-.76-1.34-.76-2.38 0-6.71 3.54-8.57 3.54-.42 0-.71-.17-.83-.6-.8-2.85 12.05-4.05 10.97-8.17-.19-.73-.7-1.02-1.44-1.02-3.14 0-10.2 5.53-11.68 5.53-.1 0-.19-.03-.23-.1-.74-1.2-.34-2.04 4.88-5.2 5.23-3.16 8.9-5.06 6.8-7.33-.23-.26-.57-.38-.98-.38-3.18 0-10.67 6.82-10.67 6.82s-2.02 2.1-3.24 2.1a.74.74 0 0 1-.68-.38c-.87-1.46 8.05-8.22 8.55-11.01.34-1.9-.24-2.85-1.31-2.85Z"
+	/>
+	<path
+		fill="#FFD21E"
+		d="M56.33 76.69c-2.75-4.04-2.56-7.07 1.22-10.84 3.77-3.77 5.97-9.3 5.97-9.3s.82-3.2 2.7-2.9c1.86.3 3.23 5.08-.68 8.01-3.92 2.93.78 4.92 2.28 2.17 1.51-2.75 5.63-9.82 7.76-11.18 2.13-1.35 3.64-.6 3.13 2.2-.5 2.79-9.42 9.55-8.55 11 .86 1.47 3.92-1.71 3.92-1.71s9.58-8.71 11.66-6.44c2.08 2.27-1.58 4.17-6.8 7.33-5.23 3.16-5.63 4-4.9 5.2.75 1.2 12.28-8.53 13.36-4.4 1.08 4.11-11.76 5.3-10.97 8.15.8 2.85 9.05-5.38 10.74-2.18 1.69 3.21-11.65 6.98-11.76 7.01-4.31 1.12-15.26 3.49-19.08-2.12Z"
+	/>
+</svg>Weights</span>
+    <span class="availability">(Coming soon)</span>
+  </button>
+</div>
+</div></section>
+<figure data-reveal class="frame paper-figure" id="teaser">
+  <a class="figure-open" href="assets/figures/teaser.webp" data-title="DexUnity Overview" aria-label="Enlarge DexUnity Overview">
+    <img src="assets/figures/teaser.webp" width="3000" height="998" fetchpriority="high" alt="DexUnity combines UniDexLab, a research toolkit, with UniDexWorld, which generates first-person video from hand and camera trajectories.">
+    <span class="expand-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5m-13-10h6m-3-3v6"/></svg></span>
+  </a>
+  <figcaption>DexUnity overview. UniDexLab and UniDexWorld are shown on the left and right, respectively.</figcaption>
+</figure>
+<section data-reveal class="reading summary" id="abstract" aria-labelledby="abstract-h">
+  <h2 id="abstract-h">Abstract</h2>
+  <p>Action-conditioned video world models predict future visual observations given candidate actions, offering a promising paradigm for robotic planning and learning. In dexterous manipulation, accurate prediction requires capturing fine-grained finger coordination, since subtle changes in hand kinematics can alter hand–object contacts and subsequent object motion. Collecting diverse demonstrations with dexterous robotic hands at scale remains costly.</p>
+  <p>Egocentric human videos offer abundant examples of finger coordination and hand–object interactions, while robot demonstrations ground predictions in the kinematics and visual appearance of the target robot. To this end, we propose DexUnity, a framework that combines these complementary data sources for action-conditioned video prediction. Within DexUnity, UniDexLab systematically evaluates action representations and conditioning strategies, and UniDexWorld uses a shared geometric representation of human and robotic hand actions to predict future egocentric video frames conditioned on hand actions and camera trajectories.</p>
+  <p>UniDexWorld consistently outperforms video prediction baselines across human and robot datasets. Experiments with Human-to-Dex demonstrate cross-embodiment transfer by synthesizing videos of dexterous robotic manipulation conditioned on hand actions extracted from human demonstrations.</p>
+</section>
+<section class="methods" id="method" aria-labelledby="method-h"><div class="frame">
+  <div data-reveal class="section-intro">
+    <h2 id="method-h">Model Architecture</h2>
+    <p>UniDexWorld reconstructs human hand motion with MANO and robotic hand motion with forward kinematics. It renders both in camera coordinates and encodes the renderings with a shared, frozen video VAE. A video transformer uses the action features, initial observation, camera trajectory and text to predict future frames.</p>
+  </div>
+<figure data-reveal class="paper-figure" id="architecture">
+  <a class="figure-open" href="assets/figures/architecture.webp" data-title="Model Architecture" aria-label="Enlarge Model Architecture">
+    <img src="assets/figures/architecture.webp" width="2580" height="1705" loading="lazy" alt="UniDexWorld architecture showing hand rendering, encoding and joint attention over action and video latents.">
+    <span class="expand-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5m-13-10h6m-3-3v6"/></svg></span>
+  </a>
+  <figcaption>UniDexWorld architecture for action-conditioned video prediction.</figcaption>
+</figure>
+</div></section>
+<section class="demo-section" id="human" aria-labelledby="human-h"><div class="frame" id="examples">
+  <h2 data-reveal id="human-h">Human Synthesis</h2>
+  <div class="video-grid">
+    <figure data-reveal class="example">
+      <video id="human-1" aria-labelledby="human-1-caption" src="Human_synthesis/gather_roll_dice_8.mp4" poster="assets/posters/gather_roll_dice_8.webp"
+             width="1024" height="384" controls loop muted playsinline preload="none">
+        <a href="Human_synthesis/gather_roll_dice_8.mp4">Open video: Rolling dice</a>
+      </video>
+      <figcaption id="human-1-caption">Rolling dice</figcaption>
+    </figure>
+    <figure data-reveal class="example">
+      <video id="human-2" aria-labelledby="human-2-caption" src="Human_synthesis/stack_unstack_plates_48.mp4" poster="assets/posters/stack_unstack_plates_48.webp"
+             width="1024" height="384" controls loop muted playsinline preload="none">
+        <a href="Human_synthesis/stack_unstack_plates_48.mp4">Open video: Stacking plates</a>
+      </video>
+      <figcaption id="human-2-caption">Stacking plates</figcaption>
+    </figure>
+    <figure data-reveal class="example">
+      <video id="human-3" aria-labelledby="human-3-caption" src="Human_synthesis/assemble_disassemble_furniture_bench_desk_16.mp4" poster="assets/posters/assemble_disassemble_furniture_bench_desk_16.webp"
+             width="1024" height="384" controls loop muted playsinline preload="none">
+        <a href="Human_synthesis/assemble_disassemble_furniture_bench_desk_16.mp4">Open video: Handling a furniture component</a>
+      </video>
+      <figcaption id="human-3-caption">Handling a furniture component</figcaption>
+    </figure>
+    <figure data-reveal class="example">
+      <video id="human-4" aria-labelledby="human-4-caption" src="Human_synthesis/clean_surface_5.mp4" poster="assets/posters/clean_surface_5.webp"
+             width="1024" height="384" controls loop muted playsinline preload="none">
+        <a href="Human_synthesis/clean_surface_5.mp4">Open video: Lint-rolling fabric</a>
+      </video>
+      <figcaption id="human-4-caption">Lint-rolling fabric</figcaption>
+    </figure>
+  </div>
+</div></section>
+<section class="demo-section robot-section" id="robot" aria-labelledby="robot-h"><div class="frame">
+  <h2 data-reveal id="robot-h">Robotic Synthesis</h2>
+  <div class="video-grid">
+    <figure data-reveal class="example">
+      <video id="robot-1" aria-labelledby="robot-1-caption" src="robotic_synthesis/054331.mp4" poster="assets/posters/054331.webp"
+             width="1024" height="384" controls loop muted playsinline preload="none">
+        <a href="robotic_synthesis/054331.mp4">Open video: Lifting a green ball</a>
+      </video>
+      <figcaption id="robot-1-caption">Lifting a green ball</figcaption>
+    </figure>
+    <figure data-reveal class="example">
+      <video id="robot-2" aria-labelledby="robot-2-caption" src="robotic_synthesis/054296.mp4" poster="assets/posters/054296.webp"
+             width="1024" height="384" controls loop muted playsinline preload="none">
+        <a href="robotic_synthesis/054296.mp4">Open video: Grasping a stamp</a>
+      </video>
+      <figcaption id="robot-2-caption">Grasping a stamp</figcaption>
+    </figure>
+    <figure data-reveal class="example">
+      <video id="robot-3" aria-labelledby="robot-3-caption" src="robotic_synthesis/054311.mp4" poster="assets/posters/054311.webp"
+             width="1024" height="384" controls loop muted playsinline preload="none">
+        <a href="robotic_synthesis/054311.mp4">Open video: Moving a spiral notebook</a>
+      </video>
+      <figcaption id="robot-3-caption">Moving a spiral notebook</figcaption>
+    </figure>
+    <figure data-reveal class="example">
+      <video id="robot-4" aria-labelledby="robot-4-caption" src="robotic_synthesis/054350.mp4" poster="assets/posters/054350.webp"
+             width="1024" height="384" controls loop muted playsinline preload="none">
+        <a href="robotic_synthesis/054350.mp4">Open video: Reaching for a ring</a>
+      </video>
+      <figcaption id="robot-4-caption">Reaching for a ring</figcaption>
+    </figure>
+  </div>
+</div></section>
+<section class="demo-section transfer" id="transfer" aria-labelledby="transfer-h"><div class="frame" id="showcase">
+  <div data-reveal class="transfer-head">
+    <div class="section-intro"><h2 id="transfer-h">Human-to-Dex</h2>
+      <p>In each clip, the human demonstration is on the left. On the right, the model predicts how a robotic hand would perform the same motion in the original scene.</p>
+    </div>
+    <button class="pair-control with-js" id="play-pair" type="button" aria-controls="transfer-1 transfer-2">Play both</button>
+  </div>
+  <div class="video-grid">
+    <figure data-reveal class="example">
+      <video id="transfer-1" aria-labelledby="transfer-1-caption" src="Human-to-Dex/clean_surface_1694.mp4" poster="assets/posters/clean_surface_1694.webp"
+             width="1024" height="384" controls loop muted playsinline preload="none">
+        <a href="Human-to-Dex/clean_surface_1694.mp4">Open video: Lint-rolling a shirt</a>
+      </video>
+      <figcaption id="transfer-1-caption">Lint-rolling a shirt</figcaption>
+    </figure>
+    <figure data-reveal class="example">
+      <video id="transfer-2" aria-labelledby="transfer-2-caption" src="Human-to-Dex/wipe_kitchen_surfaces_0.mp4" poster="assets/posters/wipe_kitchen_surfaces_0.webp"
+             width="1024" height="384" controls loop muted playsinline preload="none">
+        <a href="Human-to-Dex/wipe_kitchen_surfaces_0.mp4">Open video: Wiping a kitchen appliance</a>
+      </video>
+      <figcaption id="transfer-2-caption">Wiping a kitchen appliance</figcaption>
+    </figure>
+  </div>
+</div></section>
+<section class="results" id="results" aria-labelledby="results-h"><div class="frame">
+  <header data-reveal class="results-head">
+    <h2 id="results-h">Experimental Results</h2>
+    <p class="results-intro">We compare UniDexWorld with prior models on held-out videos and measure how it adapts to an unseen robot.</p>
+  </header>
+  <div class="result-grid">
+    <article data-reveal class="result-card" style="--scale: 40">
+      <div>
+        <h3>EgoDex</h3>
+        <p class="result-scope">Human hands · 100 videos</p>
+        <p class="result-delta">−51.2<span>%</span></p>
+        <p class="result-metric">Mean hand-joint position error (MPJPE)</p>
+      </div>
+      <dl class="result-chart">
+        <div class="result-row" style="--value: 35.59"><dt>InterDyn</dt><dd>35.59 mm</dd></div>
+        <div class="result-row" style="--value: 17.37"><dt>UniDexWorld</dt><dd>17.37 mm</dd></div>
+      </dl>
+    </article>
+    <article data-reveal class="result-card" style="--scale: 0.6">
+      <div>
+        <h3>EgoSteer-RealWorld</h3>
+        <p class="result-scope">In-domain robot · 100 videos</p>
+        <p class="result-delta">−43.1<span>%</span></p>
+        <p class="result-metric">Optical flow error</p>
+      </div>
+      <dl class="result-chart">
+        <div class="result-row" style="--value: 0.5055"><dt>Wan2.2-Control-5B</dt><dd>0.5055</dd></div>
+        <div class="result-row" style="--value: 0.2874"><dt>UniDexWorld</dt><dd>0.2874</dd></div>
+      </dl>
+    </article>
+    <article data-reveal class="result-card adaptation" style="--scale: 25">
+      <div>
+        <h3>VITRA-TeleData</h3>
+        <p class="result-scope">Unseen robot · 60 videos</p>
+        <p class="result-delta">+2.60<span> dB</span></p>
+        <p class="result-metric">UniDexWorld PSNR after adaptation</p>
+      </div>
+      <dl class="result-chart">
+        <div class="result-row" style="--value: 19.0762"><dt>Zero-shot</dt><dd>19.0762 dB</dd></div>
+        <div class="result-row" style="--value: 21.6739"><dt>10% data · 300 steps</dt><dd>21.6739 dB</dd></div>
+      </dl>
+    </article>
+  </div>
+</div></section>
+<section class="citation" id="cite"><div class="reading"><div data-reveal class="cite-head"><h2>BibTeX</h2><button type="button" class="copy with-js" id="copy-bibtex"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg>Copy</button></div><pre data-reveal><code id="bibtex">@misc{xie2026dexunity,
+  title  = {{DexUnity}: Towards Unified Cross-Embodiment World Models
+            for Dexterous Manipulation},
+  author = {Xie, Junbin and Zhou, Kaixi and Li, Zhuo and Zhou, Mingyue
+            and Hou, Ruibing and Chang, Hong and Shan, Shiguang},
+  year   = {2026}
+}</code></pre><p style="font-size:.86rem;color:var(--blue)" role="status" id="copy-status"></p></div></section>
+</main><footer class="bar"><a href="#main" class="wordmark"><img class="mark" src="assets/dexunity-logo.png" width="512" height="512" alt="">DexUnity</a></footer>
+<dialog class="figure-viewer" id="figure-viewer" aria-labelledby="viewer-title">
+  <header class="viewer-bar">
+    <h2 id="viewer-title">Figure</h2>
+    <button type="button" id="viewer-size">Fit to screen</button>
+    <button type="button" class="viewer-close" aria-label="Close figure">×</button>
+  </header>
+  <div class="viewer-pane" role="region" aria-label="Image detail. Scroll to pan." tabindex="0" autofocus>
+    <div class="viewer-surface"><img alt="" draggable="false"></div>
+  </div>
+</dialog>
+<script>
+(() => {
+  "use strict";
+  const pair = Array.from(document.querySelectorAll("#transfer video"));
+  const toggle = document.getElementById("play-pair");
+
+  function bothPlaying() {
+    return pair.every(video => !video.paused && !video.ended);
+  }
+
+  function updateToggle() {
+    toggle.textContent = bothPlaying() ? "Pause both" : "Play both";
+  }
+
+  pair.forEach(video => {
+    for (const event of ["play", "pause", "ended", "error"]) {
+      video.addEventListener(event, updateToggle);
+    }
+  });
+  toggle.addEventListener("click", () => {
+    if (bothPlaying()) {
+      pair.forEach(video => video.pause());
+    } else {
+      // Issue both play requests in the same user gesture for mobile browsers.
+      pair.forEach(video => video.play().catch(updateToggle));
+    }
+  });
+
+  const copy = document.getElementById("copy-bibtex");
+  const bibtex = document.getElementById("bibtex");
+  const status = document.getElementById("copy-status");
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(bibtex.textContent.trim());
+      status.textContent = "Copied";
+    } catch {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(bibtex);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch { /* The text is selected for manual copying. */ }
+      if (copied) {
+        selection.removeAllRanges();
+        status.textContent = "Copied";
+      } else {
+        status.textContent = "Citation selected. Use your copy shortcut.";
+      }
+    }
+  });
+  document.documentElement.classList.add("js");
+
+  const viewer = document.getElementById("figure-viewer");
+  if (typeof viewer.showModal === "function") {
+    const pane = viewer.querySelector(".viewer-pane");
+    const image = pane.querySelector("img");
+    const sizeButton = document.getElementById("viewer-size");
+    let opener;
+    let point;
+    let drag;
+
+    function showDetail() {
+      viewer.classList.remove("fit");
+      sizeButton.textContent = "Fit to screen";
+      pane.scrollLeft = point.x * image.offsetWidth - pane.clientWidth / 2;
+      pane.scrollTop = point.y * image.offsetHeight - pane.clientHeight / 2;
+    }
+
+    for (const link of document.querySelectorAll(".figure-open")) {
+      link.setAttribute("aria-haspopup", "dialog");
+      link.addEventListener("click", event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        opener = link;
+        const source = link.querySelector("img");
+        const rect = source.getBoundingClientRect();
+        point = event.detail && event.target === source
+          ? { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height }
+          : { x: .5, y: .5 };
+        image.width = Number(source.getAttribute("width"));
+        image.height = Number(source.getAttribute("height"));
+        image.alt = source.alt;
+        image.src = link.href;
+        document.getElementById("viewer-title").textContent = link.dataset.title;
+        document.documentElement.classList.add("viewing-figure");
+        viewer.showModal();
+        showDetail();
+      });
+    }
+
+    sizeButton.addEventListener("click", () => {
+      if (viewer.classList.contains("fit")) {
+        showDetail();
+      } else {
+        point = {
+          x: (pane.scrollLeft + pane.clientWidth / 2) / image.offsetWidth,
+          y: (pane.scrollTop + pane.clientHeight / 2) / image.offsetHeight
+        };
+        viewer.classList.add("fit");
+        sizeButton.textContent = "Actual size";
+      }
+    });
+    image.addEventListener("click", event => {
+      if (!viewer.classList.contains("fit")) return;
+      const rect = image.getBoundingClientRect();
+      point = { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
+      showDetail();
+    });
+    pane.addEventListener("pointerdown", event => {
+      if (event.pointerType !== "mouse" || event.button !== 0 || event.target === pane || viewer.classList.contains("fit")) return;
+      event.preventDefault();
+      drag = { x: event.clientX, y: event.clientY, left: pane.scrollLeft, top: pane.scrollTop };
+      pane.setPointerCapture(event.pointerId);
+      pane.classList.add("dragging");
+    });
+    pane.addEventListener("pointermove", event => {
+      if (!drag || !pane.hasPointerCapture(event.pointerId)) return;
+      pane.scrollLeft = drag.left + drag.x - event.clientX;
+      pane.scrollTop = drag.top + drag.y - event.clientY;
+    });
+    pane.addEventListener("lostpointercapture", () => {
+      drag = null;
+      pane.classList.remove("dragging");
+    });
+    viewer.querySelector(".viewer-close").addEventListener("click", () => viewer.close());
+    viewer.addEventListener("click", event => {
+      if (event.target === viewer) viewer.close();
+    });
+    viewer.addEventListener("close", () => {
+      document.documentElement.classList.remove("viewing-figure");
+      opener.focus({ preventScroll: true });
+    });
+  }
+
+  if (!("IntersectionObserver" in window)) return;
+  const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+  const blocks = document.querySelectorAll("[data-reveal]");
+  const enter = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting && target.dataset.pop === "ready") target.dataset.pop = "playing";
+    }
+  }, { rootMargin: "-52px 0px" });
+
+  // Leave some space between starting and rearming so the bounce cannot trigger itself.
+  const leave = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) target.dataset.pop = "ready";
+    }
+  }, { rootMargin: "48px 0px" });
+
+  function configurePop() {
+    enter.disconnect();
+    leave.disconnect();
+    const height = document.documentElement.clientHeight;
+    for (const block of blocks) {
+      delete block.dataset.pop;
+      if (!motion.matches || document.hidden) continue;
+      const rect = block.getBoundingClientRect();
+      if (rect.top >= height || rect.bottom <= 0) block.dataset.pop = "ready";
+      enter.observe(block);
+      leave.observe(block);
+    }
+  }
+  document.addEventListener("focusin", event => {
+    const block = event.target.closest("[data-reveal]");
+    if (block) delete block.dataset.pop;
+  });
+  motion.addEventListener?.("change", configurePop);
+  document.addEventListener("visibilitychange", configurePop);
+  configurePop();
+})();
+</script></body></html>
